@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "PortfolioContent": {
+      "title": "PortfolioContent",
+      "description": "Public portfolio profile data including personal info, experience, education, certifications, skills, activities, hobbies, and theme preferences.",
+      "type": "object",
+      "properties": {
+        "personal": {
+          "type": "object",
+          "description": "Public owner profile details (name, title, bio, location, email, avatarUrl, socials, quickStats, languages)."
+        },
+        "experience": {
+          "type": "array",
+          "description": "List of work experience entries (max 30)."
+        },
+        "education": {
+          "type": "array",
+          "description": "List of academic education entries (max 20)."
+        },
+        "certifications": {
+          "type": "array",
+          "description": "List of honors, awards, and certifications (max 40)."
+        },
+        "skills": {
+          "type": "array",
+          "description": "List of skill categories with skills (max 20)."
+        },
+        "activities": {
+          "type": "array",
+          "description": "List of projects and extracurricular activities (max 40)."
+        },
+        "hobbies": {
+          "type": "array",
+          "description": "List of hobbies and interests (max 20)."
+        },
+        "aiConfig": {
+          "type": "object",
+          "description": "Assistant configuration metadata."
+        },
+        "theme": {
+          "type": "object",
+          "description": "Theme preferences (primaryHue, darkMode)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when portfolio content was last updated."
+        }
+      },
+      "required": [
+        "personal",
+        "experience",
+        "education",
+        "certifications",
+        "skills",
+        "activities",
+        "hobbies",
+        "theme",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Visitor-submitted testimonial or review. New reviews always start unapproved and become public only after owner approval.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Reviewer full name."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Reviewer job title or relationship."
+        },
+        "company": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Reviewer organization or company."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240000,
+          "description": "Optional cropped raster profile photo data URL or HTTPS image URL."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Integer star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500,
+          "description": "Review message text."
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Moderation flag. Forced false on creation; toggled only by admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when review was submitted."
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "company",
+        "avatarUrl",
+        "rating",
+        "comment",
+        "approved",
+        "createdAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private visitor contact inquiry containing PII (email). Readable and manageable exclusively by the authenticated portfolio owner.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sender full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Sender email address (PII)."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Message subject line."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Message body."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Inquiry category."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Read flag. Forced false on creation; toggled only by admin."
+        },
+        "starred": {
+          "type": "boolean",
+          "description": "Starred flag. Forced false on creation; toggled only by admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message was sent."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "subject",
+        "message",
+        "category",
+        "read",
+        "starred",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/portfolio/{docId}": {
+      "schema": {
+        "$ref": "#/entities/PortfolioContent"
+      },
+      "description": "Single public portfolio document at /portfolio/main; publicly readable, writable only by verified owner."
+    },
+    "/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/Review"
+      },
+      "description": "Visitor reviews. Publicly creatable only with approved == false; publicly readable/listable only when approved == true; moderated exclusively by verified owner."
+    },
+    "/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ContactMessage"
+      },
+      "description": "Private visitor contact messages containing PII. Publicly creatable only with read == false and starred == false; readable, updatable, and deletable exclusively by verified owner."
+    }
+  }
+}

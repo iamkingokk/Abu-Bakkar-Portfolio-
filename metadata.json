@@ -1,0 +1,6 @@
+{
+  "name": "Dynamic Portfolio & Management Studio",
+  "description": "Customizable interactive portfolio website with full dynamic CMS dashboard and Gemini-powered personal AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,289 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 4.25rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #e6ecf5;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(0, 113, 227, 0.11), transparent 44%),
+      radial-gradient(circle at 88% 28%, rgba(99, 102, 241, 0.09), transparent 42%),
+      radial-gradient(circle at 48% 84%, rgba(14, 165, 233, 0.08), transparent 46%),
+      linear-gradient(180deg, #e8eef7 0%, #dfe7f2 52%, #e6ecf5 100%);
+    background-attachment: fixed;
+    color: #1d1d1f;
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.011em;
+    line-height: 1.55;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  .dark body {
+    background-color: #050507;
+    background-image:
+      radial-gradient(circle at 14% 12%, rgba(41, 151, 255, 0.14), transparent 44%),
+      radial-gradient(circle at 86% 30%, rgba(99, 102, 241, 0.1), transparent 42%),
+      radial-gradient(circle at 50% 88%, rgba(14, 165, 233, 0.08), transparent 48%),
+      linear-gradient(180deg, #050507 0%, #090a0f 55%, #050507 100%);
+    background-attachment: fixed;
+    color: #f5f5f7;
+  }
+
+  /* Refined Apple-style minimal scrollbar */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(29, 29, 31, 0.22);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 113, 227, 0.58);
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: rgba(245, 245, 247, 0.2);
+  }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(41, 151, 255, 0.62);
+  }
+}
+
+/* Apple Frosted Translucent Glass System + Tactile Press Physics */
+.glass-card {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.glass-card:not(.sticky):not(.fixed):not(.absolute) {
+  position: relative;
+}
+
+.dark .glass-card {
+  background: rgba(24, 24, 30, 0.56);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Localized Apple specular touch highlight on pressed glass cards */
+.glass-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    240px circle at var(--tap-x, 50%) var(--tap-y, 50%),
+    rgba(0, 113, 227, 0.14),
+    rgba(255, 255, 255, 0.18) 38%,
+    transparent 70%
+  );
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .glass-card::after {
+  background: radial-gradient(
+    240px circle at var(--tap-x, 50%) var(--tap-y, 50%),
+    rgba(41, 151, 255, 0.18),
+    rgba(255, 255, 255, 0.08) 38%,
+    transparent 70%
+  );
+}
+
+.glass-card.is-pressed {
+  transform: scale(0.985) translateZ(0);
+  border-color: rgba(0, 113, 227, 0.32);
+  box-shadow:
+    0 4px 14px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .glass-card.is-pressed {
+  border-color: rgba(41, 151, 255, 0.34);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.glass-card.is-pressed::after {
+  opacity: 1;
+}
+
+.glass-inset {
+  background: rgba(226, 233, 244, 0.56);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.dark .glass-inset {
+  background: rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Crisp Apple-style tactile button & interactive link press feedback */
+button:not(:disabled),
+a[href],
+[role="button"] {
+  touch-action: manipulation;
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease,
+    opacity 160ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+button:not(:disabled):active,
+button:not(:disabled).is-pressed,
+a[href]:active,
+a[href].is-pressed,
+[role="button"]:active,
+[role="button"].is-pressed {
+  transform: scale(0.962) translateZ(0);
+  filter: brightness(0.96);
+}
+
+.dark button:not(:disabled):active,
+.dark button:not(:disabled).is-pressed,
+.dark a[href]:active,
+.dark a[href].is-pressed,
+.dark [role="button"]:active,
+.dark [role="button"].is-pressed {
+  filter: brightness(1.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card.is-pressed,
+  button:not(:disabled):active,
+  button:not(:disabled).is-pressed,
+  a[href]:active,
+  a[href].is-pressed,
+  [role="button"]:active,
+  [role="button"].is-pressed {
+    transform: none;
+    filter: none;
+  }
+  .glass-card::after {
+    display: none;
+  }
+}
+
+@keyframes subtleBlink {
+  0%, 42% {
+    opacity: 1;
+  }
+  55%, 88% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-caret {
+  animation: subtleBlink 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes typewriterCharIn {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+    filter: blur(1.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.typewriter-char {
+  display: inline;
+  animation: typewriterCharIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-char {
+    animation: none;
+  }
+  .animate-caret {
+    animation: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Mobile deliberate section-by-section scroll snapping (proximity prevents trapping inside tall sections) */
+@media (max-width: 1023px) {
+  html.portfolio-snap-active {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 3.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.portfolio-snap-active {
+    scroll-snap-type: none;
+  }
+}

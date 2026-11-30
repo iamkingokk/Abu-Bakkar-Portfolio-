@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Abu Bakkar Siddik — IT Officer, Admin & Technology Operations</title>
+    <meta
+      name="description"
+      content="Portfolio of Abu Bakkar Siddik — Admin, IT Officer & Technology Operations Specialist skilled in CRM, Billing Systems, IT Support, Web Development, and Graphic Design."
+    />
+    <meta property="og:title" content="Abu Bakkar Siddik — IT Officer, Admin & Technology Operations" />
+    <meta
+      property="og:description"
+      content="Portfolio of Abu Bakkar Siddik — Admin, IT Officer & Technology Operations Specialist."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('portfolio_theme_mode_v3');
+          var isDark = pref !== 'light';
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

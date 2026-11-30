@@ -1,0 +1,225 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'info.iamabubakkar@gmail.com' ||
+        request.auth.token.email == 'iamabubakkarr@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAvatarUrl(val) {
+      return val is string && (
+        val.size() == 0 ||
+        (val.size() <= 240000 && val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')) ||
+        (val.size() <= 500 && val.matches('^https://.*'))
+      );
+    }
+
+    function isValidPortfolioDoc(data) {
+      return data.keys().hasAll([
+          'personal',
+          'experience',
+          'education',
+          'certifications',
+          'skills',
+          'activities',
+          'hobbies',
+          'theme',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'personal',
+          'experience',
+          'education',
+          'certifications',
+          'skills',
+          'activities',
+          'hobbies',
+          'aiConfig',
+          'theme',
+          'updatedAt'
+        ])
+        && data.personal is map
+        && data.personal.name is string && data.personal.name.size() >= 1 && data.personal.name.size() <= 120
+        && data.personal.title is string && data.personal.title.size() <= 200
+        && data.personal.email is string && data.personal.email.size() <= 254
+        && data.personal.location is string && data.personal.location.size() <= 160
+        && data.experience is list && data.experience.size() <= 30
+        && (data.experience.size() == 0 || data.experience[0] is map)
+        && data.education is list && data.education.size() <= 20
+        && (data.education.size() == 0 || data.education[0] is map)
+        && data.certifications is list && data.certifications.size() <= 40
+        && (data.certifications.size() == 0 || data.certifications[0] is map)
+        && data.skills is list && data.skills.size() <= 20
+        && (data.skills.size() == 0 || data.skills[0] is map)
+        && data.activities is list && data.activities.size() <= 40
+        && (data.activities.size() == 0 || data.activities[0] is map)
+        && data.hobbies is list && data.hobbies.size() <= 20
+        && (data.hobbies.size() == 0 || data.hobbies[0] is map)
+        && data.theme is map
+        && (!('aiConfig' in data) || data.aiConfig is map)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'name',
+          'role',
+          'company',
+          'avatarUrl',
+          'rating',
+          'comment',
+          'approved',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'role',
+          'company',
+          'avatarUrl',
+          'rating',
+          'comment',
+          'approved',
+          'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role is string && data.role.size() <= 100
+        && data.company is string && data.company.size() <= 100
+        && isValidAvatarUrl(data.avatarUrl)
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 1500
+        && data.approved is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'name',
+          'email',
+          'subject',
+          'message',
+          'category',
+          'read',
+          'starred',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'email',
+          'subject',
+          'message',
+          'category',
+          'read',
+          'starred',
+          'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.subject is string && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 4000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.read is bool
+        && data.starred is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection 1: Public Portfolio Document (/portfolio/main) ---
+    match /portfolio/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && docId == 'main' && isValidPortfolioDoc(incoming());
+      allow update: if isValidPortfolioDoc(incoming())
+        && isAdmin()
+        && isValidId(docId)
+        && docId == 'main'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'personal',
+          'experience',
+          'education',
+          'certifications',
+          'skills',
+          'activities',
+          'hobbies',
+          'aiConfig',
+          'theme',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection 2: Visitor Reviews (/reviews/{reviewId}) ---
+    match /reviews/{reviewId} {
+      // Public can read/list ONLY approved reviews; verified owner can read/list all
+      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin());
+      allow list: if existing().approved == true || isAdmin();
+
+      // Visitors can submit new reviews ONLY as unapproved with server timestamp
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && (incoming().approved == false || isAdmin())
+        && incoming().createdAt == request.time;
+
+      // Only verified owner can approve/hide reviews; createdAt is immutable
+      allow update: if isValidReview(incoming())
+        && isAdmin()
+        && isValidId(reviewId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['approved']);
+
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // --- Collection 3: Private Contact Messages (/messages/{messageId}) ---
+    match /messages/{messageId} {
+      // Strict PII Isolation: only verified owner can read or list visitor messages
+      allow get: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+
+      // Visitors can submit new contact messages ONLY as unread/unstarred with server timestamp
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().read == false
+        && incoming().starred == false
+        && incoming().createdAt == request.time;
+
+      // Only verified owner can mark messages read/starred; createdAt is immutable
+      allow update: if isValidContactMessage(incoming())
+        && isAdmin()
+        && isValidId(messageId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'starred']);
+
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+  }
+}
