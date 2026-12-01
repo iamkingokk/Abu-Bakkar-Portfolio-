@@ -1,24 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import {
-  collection,
-  doc,
-  getDocs,
-  onSnapshot,
-  query,
-  where,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
-import {
-  auth,
-  db,
-  isAuthorizedOwner,
-  OperationType,
-  handleFirestoreError,
-} from '../firebase';
 import {
   PortfolioData,
   PersonalInfo,
@@ -67,11 +47,19 @@ function recordDeletedActivityId(id: string): void {
 
 function mergeFeaturedSeedActivities(existing: ActivityItem[]): ActivityItem[] {
   const deletedIds = getDeletedActivityIds();
-  const flagshipIds = ['act-speednet-khulna-cms', 'act-speed4you-portal', 'act-speednet-rupsha'];
+  const flagshipIds = [
+    'act-speednet-rupsha-billing',
+    'act-speednet-khulna-cms',
+    'act-speed4you-portal',
+    'act-speednet-rupsha',
+  ];
 
   const DEV_STACK_TAG_REGEX =
-    /^(React\s*\d*|TypeScript|Tailwind CSS(\s*v\d+)?|Framer Motion|Vite|Node\.js(\s*\/\s*Express)?|Express|PHP REST API|MySQL|PostgreSQL|Gemini AI(\s*Integration)?|TanStack Query|Glassmorphism CSS|REST APIs?|jsPDF|Lucide Icons|Google Apps Script|PWA)$/i;
+    /^(React\s*\d*|TypeScript|Tailwind CSS(\s*v\d+)?|Framer Motion|Vite|Node\.js(\s*\/\s*Express)?|Express|PHP REST API|MySQL|PostgreSQL|Gemini AI(\s*Integration)?|TanStack Query|Glassmorphism CSS|REST APIs?|SheetJS(\s*\(XLSX\))?|jsPDF|Lucide Icons|Discord Webhooks?|Google Apps Script|PWA)$/i;
 
+  const speedNetBillingSeed = initialPortfolioData.activities.find(
+    (a) => a.id === 'act-speednet-rupsha-billing'
+  );
   const speedNetKhulnaSeed = initialPortfolioData.activities.find(
     (a) => a.id === 'act-speednet-khulna-cms'
   );
@@ -81,47 +69,61 @@ function mergeFeaturedSeedActivities(existing: ActivityItem[]): ActivityItem[] {
   const speed4YouSeed = initialPortfolioData.activities.find(
     (a) => a.id === 'act-speed4you-portal'
   );
-  let next = existing.map((a) => {
-    if (speedNetKhulnaSeed && a.id === speedNetKhulnaSeed.id) {
-      const hasOldTechTags =
-        Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
-      if (!hasOldTechTags) return a;
-      return {
-        ...a,
-        tags: [],
-      };
-    }
+  const REMOVED_LEGACY_IDS = new Set(['act-1', 'act-2', 'act-3', 'act-4']);
 
-    if (speedNetSeed && a.id === speedNetSeed.id) {
-      const hasOldGeneratedImages =
-        typeof a.image === 'string' && a.image.includes('speednet_overview');
-      const hasOldTechTags =
-        Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
-      if (!hasOldGeneratedImages && !hasOldTechTags) return a;
-      return {
-        ...a,
-        image: hasOldGeneratedImages ? speedNetSeed.image : a.image,
-        gallery: hasOldGeneratedImages ? speedNetSeed.gallery : a.gallery,
-        tags: hasOldTechTags ? [] : a.tags,
-      };
-    }
+  const next = existing
+    .filter((a) => !REMOVED_LEGACY_IDS.has(a.id))
+    .map((a) => {
+      if (speedNetBillingSeed && a.id === speedNetBillingSeed.id) {
+        const hasOldTechTags =
+          Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
+        if (!hasOldTechTags) return a;
+        return {
+          ...a,
+          tags: [],
+        };
+      }
 
-    if (speed4YouSeed && a.id === speed4YouSeed.id) {
-      const hasOldGeneratedImages =
-        typeof a.image === 'string' && a.image.includes('speed4you_home');
-      const hasOldTechTags =
-        Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
-      if (!hasOldGeneratedImages && !hasOldTechTags) return a;
-      return {
-        ...a,
-        image: hasOldGeneratedImages ? speed4YouSeed.image : a.image,
-        gallery: hasOldGeneratedImages ? speed4YouSeed.gallery : a.gallery,
-        tags: hasOldTechTags ? [] : a.tags,
-      };
-    }
+      if (speedNetKhulnaSeed && a.id === speedNetKhulnaSeed.id) {
+        const hasOldTechTags =
+          Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
+        if (!hasOldTechTags) return a;
+        return {
+          ...a,
+          tags: [],
+        };
+      }
 
-    return a;
-  });
+      if (speedNetSeed && a.id === speedNetSeed.id) {
+        const hasOldGeneratedImages =
+          typeof a.image === 'string' && a.image.includes('speednet_overview');
+        const hasOldTechTags =
+          Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
+        if (!hasOldGeneratedImages && !hasOldTechTags) return a;
+        return {
+          ...a,
+          image: hasOldGeneratedImages ? speedNetSeed.image : a.image,
+          gallery: hasOldGeneratedImages ? speedNetSeed.gallery : a.gallery,
+          tags: hasOldTechTags ? [] : a.tags,
+        };
+      }
+
+      if (speed4YouSeed && a.id === speed4YouSeed.id) {
+        const hasOldGeneratedImages =
+          typeof a.image === 'string' && a.image.includes('speed4you_home');
+        const hasOldTechTags =
+          Array.isArray(a.tags) && a.tags.some((t) => DEV_STACK_TAG_REGEX.test(t.trim()));
+        if (!hasOldGeneratedImages && !hasOldTechTags) return a;
+        return {
+          ...a,
+          image: hasOldGeneratedImages ? speed4YouSeed.image : a.image,
+          gallery: hasOldGeneratedImages ? speed4YouSeed.gallery : a.gallery,
+          tags: hasOldTechTags ? [] : a.tags,
+        };
+      }
+
+      return a;
+    });
 
   // Prepend any newly introduced flagship seed projects in defined order (unless deleted)
   const missingFlagships: ActivityItem[] = [];
@@ -135,41 +137,7 @@ function mergeFeaturedSeedActivities(existing: ActivityItem[]): ActivityItem[] {
   return missingFlagships.length > 0 ? [...missingFlagships, ...next] : next;
 }
 
-function stripUndefined<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((item) => stripUndefined(item)) as unknown as T;
-  }
-  if (value !== null && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (v !== undefined) {
-        out[k] = stripUndefined(v);
-      }
-    }
-    return out as T;
-  }
-  return value;
-}
-
-function toIsoTimestamp(val: unknown): string {
-  if (
-    typeof val === 'object' &&
-    val !== null &&
-    'toDate' in val &&
-    typeof (val as { toDate: () => Date }).toDate === 'function'
-  ) {
-    return (val as { toDate: () => Date }).toDate().toISOString();
-  }
-  if (typeof val === 'string' && val.trim().length > 0) {
-    return val;
-  }
-  if (typeof val === 'number') {
-    return new Date(val).toISOString();
-  }
-  return new Date().toISOString();
-}
-
-function sanitizeAvatarUrlForCloud(url?: string): string {
+function sanitizeAvatarUrlForServer(url?: string): string {
   const trimmed = typeof url === 'string' ? url.trim() : '';
   if (!trimmed) return '';
   if (trimmed.length <= 240000 && BASE64_AVATAR_REGEX.test(trimmed)) {
@@ -181,16 +149,11 @@ function sanitizeAvatarUrlForCloud(url?: string): string {
   return '';
 }
 
-function generateValidDocId(prefix: string): string {
-  const rand = Math.random().toString(36).slice(2, 8);
-  return `${prefix}-${Date.now()}-${rand}`;
-}
-
-function buildPortfolioCloudPayload(source: PortfolioData) {
+function buildPortfolioPayload(source: PortfolioData) {
   const safePersonal: PersonalInfo = {
     ...initialPortfolioData.personal,
     ...source.personal,
-    name: (source.personal?.name || initialPortfolioData.personal.name).trim().slice(0, 120) || 'Md Abu Bakkar',
+    name: (source.personal?.name || initialPortfolioData.personal.name).trim().slice(0, 120) || 'Abu Bakkar Siddik',
     title: (source.personal?.title || '').trim().slice(0, 200),
     email: (source.personal?.email || '').trim().slice(0, 254),
     location: (source.personal?.location || 'Khulna, Bangladesh').trim().slice(0, 160),
@@ -198,16 +161,15 @@ function buildPortfolioCloudPayload(source: PortfolioData) {
   };
 
   return {
-    personal: stripUndefined(safePersonal),
-    experience: stripUndefined((source.experience || []).slice(0, 30)),
-    education: stripUndefined((source.education || []).slice(0, 20)),
-    certifications: stripUndefined((source.certifications || []).slice(0, 40)),
-    skills: stripUndefined((source.skills || []).slice(0, 20)),
-    activities: stripUndefined((source.activities || []).slice(0, 40)),
-    hobbies: stripUndefined((source.hobbies || []).slice(0, 20)),
-    aiConfig: stripUndefined(source.aiConfig || initialPortfolioData.aiConfig),
-    theme: stripUndefined(source.theme || initialPortfolioData.theme),
-    updatedAt: serverTimestamp(),
+    personal: safePersonal,
+    experience: (source.experience || []).slice(0, 30),
+    education: (source.education || []).slice(0, 20),
+    certifications: (source.certifications || []).slice(0, 40),
+    skills: (source.skills || []).slice(0, 20),
+    activities: (source.activities || []).slice(0, 40),
+    hobbies: (source.hobbies || []).slice(0, 20),
+    aiConfig: source.aiConfig || initialPortfolioData.aiConfig,
+    theme: source.theme || initialPortfolioData.theme,
   };
 }
 
@@ -408,12 +370,27 @@ function loadInitialPortfolioData(): PortfolioData {
   };
 }
 
+export interface AdminAuthStatus {
+  loading: boolean;
+  configured: boolean;
+  requiresSetup: boolean;
+  managedByEnv: boolean;
+}
+
 interface PortfolioContextType {
   data: PortfolioData;
   currentView: 'portfolio' | 'login' | 'admin';
   setCurrentView: (view: 'portfolio' | 'login' | 'admin') => void;
   isAdminAuthenticated: boolean;
   authReady: boolean;
+  adminAuthStatus: AdminAuthStatus;
+  refreshAdminStatus: () => Promise<void>;
+  setupAdminPassword: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  loginAdmin: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  changeAdminPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ success: boolean; error?: string }>;
   openAdminPortal: () => void;
   logoutAdmin: () => Promise<void>;
   activeDashboardTab: string;
@@ -498,8 +475,15 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [currentView, setCurrentView] = useState<'portfolio' | 'login' | 'admin'>('portfolio');
   const [authReady, setAuthReady] = useState(false);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
-  const [cloudPortfolioStatus, setCloudPortfolioStatus] = useState<'loading' | 'exists' | 'missing'>('loading');
-  const hasBootstrappedRef = useRef(false);
+  const [adminAuthStatus, setAdminAuthStatus] = useState<AdminAuthStatus>({
+    loading: true,
+    configured: false,
+    requiresSetup: false,
+    managedByEnv: false,
+  });
+
+  // Bearer token held strictly in React memory (never written to localStorage or sessionStorage)
+  const adminTokenRef = useRef<string | null>(null);
 
   const [activeDashboardTab, setActiveDashboardTab] = useState<string>('overview');
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
@@ -511,6 +495,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setTimeout(() => {
       setNotification((prev) => (prev?.message === message ? null : prev));
     }, 4000);
+  }, []);
+
+  const authHeaders = useCallback((): Record<string, string> => {
+    const token = adminTokenRef.current;
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }, []);
 
   // Sync HTML .dark class and native colorScheme
@@ -538,248 +527,273 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [data]);
 
-  // 1. Firebase Auth state listener
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      const authorized = isAuthorizedOwner(user);
-      setIsAdminAuthenticated(authorized);
-      setAuthReady(true);
-
-      if (authorized) {
-        setCurrentView((prev) => (prev === 'login' ? 'admin' : prev));
+  // 1. Check backend admin auth configuration status
+  const refreshAdminStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/status', {
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error('Status check failed');
+      const json = (await res.json()) as {
+        configured?: boolean;
+        requiresSetup?: boolean;
+        managedByEnv?: boolean;
+        authenticated?: boolean;
+      };
+      setAdminAuthStatus({
+        loading: false,
+        configured: Boolean(json.configured),
+        requiresSetup: Boolean(json.requiresSetup),
+        managedByEnv: Boolean(json.managedByEnv),
+      });
+      if (json.authenticated && adminTokenRef.current) {
+        setIsAdminAuthenticated(true);
       } else {
-        setData((prev) => (prev.messages.length > 0 ? { ...prev, messages: [] } : prev));
+        setIsAdminAuthenticated(false);
       }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // 2. Real-time public portfolio document (/portfolio/main)
-  useEffect(() => {
-    const portfolioDocRef = doc(db, 'portfolio', 'main');
-    const unsubscribe = onSnapshot(
-      portfolioDocRef,
-      (snap) => {
-        if (!snap.exists()) {
-          setCloudPortfolioStatus('missing');
-          return;
-        }
-        setCloudPortfolioStatus('exists');
-        const cloud = snap.data();
-        const localDarkMode = getSavedDarkModePref();
-
-        setData((prev) => {
-          const cloudPersonal = {
-            ...initialPortfolioData.personal,
-            ...(cloud.personal || {}),
-            phone: '',
-          };
-          if (
-            cloudPersonal.title === 'Admin, IT Officer & Technology Operations Specialist' ||
-            cloudPersonal.title === 'Finance Manager, Admin & IT Operations Specialist'
-          ) {
-            cloudPersonal.title = initialPortfolioData.personal.title;
-          }
-
-          const rawCloudExp: ExperienceItem[] = Array.isArray(cloud.experience)
-            ? cloud.experience
-            : prev.experience;
-          const hydratedExp = rawCloudExp.map((e) => {
-            if (e.id !== 'exp-1') return e;
-            const isLegacyRole =
-              e.role === 'Finance Manager, Admin, IT Officer & Technology Operations';
-            const missingProgression =
-              !Array.isArray(e.progression) ||
-              e.progression.length === 0 ||
-              e.progression.every((p) => !p.summary);
-            if (!isLegacyRole && !missingProgression) return e;
-            return {
-              ...e,
-              role: isLegacyRole ? initialPortfolioData.experience[0].role : e.role,
-              progression: missingProgression
-                ? initialPortfolioData.experience[0].progression
-                : e.progression,
-            };
-          });
-
-          return {
-            ...prev,
-            personal: cloudPersonal,
-            experience: hydratedExp,
-            education: Array.isArray(cloud.education) ? cloud.education : prev.education,
-            certifications: Array.isArray(cloud.certifications) ? cloud.certifications : prev.certifications,
-            skills: Array.isArray(cloud.skills) ? cloud.skills : prev.skills,
-            activities: mergeFeaturedSeedActivities(
-              Array.isArray(cloud.activities) ? cloud.activities : prev.activities
-            ),
-            hobbies: Array.isArray(cloud.hobbies) ? cloud.hobbies : prev.hobbies,
-            aiConfig: cloud.aiConfig ? { ...initialPortfolioData.aiConfig, ...cloud.aiConfig } : prev.aiConfig,
-            theme: {
-              ...initialPortfolioData.theme,
-              ...(cloud.theme || {}),
-              darkMode: localDarkMode,
-            },
-          };
-        });
-      },
-      (error) => {
-        try {
-          handleFirestoreError(error, OperationType.GET, 'portfolio/main');
-        } catch {
-          // Structured error logged by handleFirestoreError; keep cached view intact
-        }
-      }
-    );
-
-    return () => unsubscribe();
-  }, []);
-
-  // 3. Real-time reviews listener (public sees approved only; owner sees all)
-  useEffect(() => {
-    if (!authReady) return;
-
-    const reviewsSource = isAdminAuthenticated
-      ? collection(db, 'reviews')
-      : query(collection(db, 'reviews'), where('approved', '==', true));
-
-    const unsubscribe = onSnapshot(
-      reviewsSource,
-      (snapshot) => {
-        const fetched: ReviewItem[] = snapshot.docs
-          .map((d) => {
-            const raw = d.data();
-            return {
-              id: d.id,
-              name: typeof raw.name === 'string' ? raw.name : 'Anonymous',
-              role: typeof raw.role === 'string' ? raw.role : 'Client / Colleague',
-              company: typeof raw.company === 'string' ? raw.company : '',
-              avatarUrl:
-                typeof raw.avatarUrl === 'string' && raw.avatarUrl.trim().length > 0
-                  ? raw.avatarUrl.trim()
-                  : undefined,
-              rating: typeof raw.rating === 'number' ? raw.rating : 5,
-              comment: typeof raw.comment === 'string' ? raw.comment : '',
-              approved: Boolean(raw.approved),
-              createdAt: toIsoTimestamp(raw.createdAt),
-            };
-          })
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-        if (fetched.length > 0 || cloudPortfolioStatus === 'exists' || isAdminAuthenticated) {
-          setData((prev) => ({
-            ...prev,
-            reviews: fetched,
-          }));
-        }
-      },
-      (error) => {
-        try {
-          handleFirestoreError(error, OperationType.LIST, 'reviews');
-        } catch {
-          // Structured error logged by handleFirestoreError
-        }
-      }
-    );
-
-    return () => unsubscribe();
-  }, [authReady, isAdminAuthenticated, cloudPortfolioStatus]);
-
-  // 4. Real-time private contact messages listener (STRICTLY owner-only)
-  useEffect(() => {
-    if (!authReady || !isAdminAuthenticated) return;
-
-    const unsubscribe = onSnapshot(
-      collection(db, 'messages'),
-      (snapshot) => {
-        const fetched: ContactMessage[] = snapshot.docs
-          .map((d) => {
-            const raw = d.data();
-            return {
-              id: d.id,
-              name: typeof raw.name === 'string' ? raw.name : '',
-              email: typeof raw.email === 'string' ? raw.email : '',
-              subject: typeof raw.subject === 'string' ? raw.subject : '',
-              message: typeof raw.message === 'string' ? raw.message : '',
-              category: typeof raw.category === 'string' ? raw.category : 'General Inquiry',
-              read: Boolean(raw.read),
-              starred: Boolean(raw.starred),
-              createdAt: toIsoTimestamp(raw.createdAt),
-            };
-          })
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-        setData((prev) => ({
-          ...prev,
-          messages: fetched,
-        }));
-      },
-      (error) => {
-        try {
-          handleFirestoreError(error, OperationType.LIST, 'messages');
-        } catch {
-          // Structured error logged by handleFirestoreError
-        }
-      }
-    );
-
-    return () => unsubscribe();
-  }, [authReady, isAdminAuthenticated]);
-
-  // 5. One-time cloud bootstrap when owner signs in for the first time
-  useEffect(() => {
-    if (!authReady || !isAdminAuthenticated || cloudPortfolioStatus !== 'missing' || hasBootstrappedRef.current) {
-      return;
+    } catch {
+      setAdminAuthStatus({
+        loading: false,
+        configured: true,
+        requiresSetup: false,
+        managedByEnv: false,
+      });
+    } finally {
+      setAuthReady(true);
     }
-    hasBootstrappedRef.current = true;
+  }, [authHeaders]);
 
-    const bootstrapCloudDatabase = async () => {
+  useEffect(() => {
+    void refreshAdminStatus();
+  }, [refreshAdminStatus]);
+
+  // 2. Load public portfolio data & approved reviews from backend API on startup
+  useEffect(() => {
+    const loadPublicData = async () => {
       try {
-        await setDoc(doc(db, 'portfolio', 'main'), buildPortfolioCloudPayload(dataRef.current));
-        const existingReviews = await getDocs(collection(db, 'reviews'));
-        if (existingReviews.empty) {
-          for (const seed of initialPortfolioData.reviews) {
-            const safeSeedId = seed.id.replace(/[^a-zA-Z0-9_-]/g, '-');
-            await setDoc(doc(db, 'reviews', safeSeedId), {
-              name: seed.name.slice(0, 100),
-              role: (seed.role || 'Client / Colleague').slice(0, 100),
-              company: (seed.company || '').slice(0, 100),
-              avatarUrl: sanitizeAvatarUrlForCloud(seed.avatarUrl),
-              rating: Math.min(5, Math.max(1, Math.round(seed.rating || 5))),
-              comment: seed.comment.slice(0, 1500),
-              approved: true,
-              createdAt: serverTimestamp(),
-            });
+        const [portfolioRes, reviewsRes] = await Promise.all([
+          fetch('/api/portfolio').catch(() => null),
+          fetch('/api/reviews').catch(() => null),
+        ]);
+
+        if (portfolioRes && portfolioRes.ok) {
+          const pJson = (await portfolioRes.json()) as { portfolio?: Partial<PortfolioData> | null };
+          if (pJson.portfolio && pJson.portfolio.personal) {
+            const localDarkMode = getSavedDarkModePref();
+            const serverPortfolio = pJson.portfolio;
+            setData((prev) => ({
+              ...prev,
+              personal: {
+                ...initialPortfolioData.personal,
+                ...serverPortfolio.personal,
+                phone: '',
+              },
+              experience: Array.isArray(serverPortfolio.experience)
+                ? serverPortfolio.experience
+                : prev.experience,
+              education: Array.isArray(serverPortfolio.education)
+                ? serverPortfolio.education
+                : prev.education,
+              certifications: Array.isArray(serverPortfolio.certifications)
+                ? serverPortfolio.certifications
+                : prev.certifications,
+              skills: Array.isArray(serverPortfolio.skills) ? serverPortfolio.skills : prev.skills,
+              activities: mergeFeaturedSeedActivities(
+                Array.isArray(serverPortfolio.activities)
+                  ? serverPortfolio.activities
+                  : prev.activities
+              ),
+              hobbies: Array.isArray(serverPortfolio.hobbies) ? serverPortfolio.hobbies : prev.hobbies,
+              aiConfig: serverPortfolio.aiConfig
+                ? { ...initialPortfolioData.aiConfig, ...serverPortfolio.aiConfig }
+                : prev.aiConfig,
+              theme: {
+                ...initialPortfolioData.theme,
+                ...(serverPortfolio.theme || {}),
+                darkMode: localDarkMode,
+              },
+            }));
           }
         }
-      } catch (error) {
-        hasBootstrappedRef.current = false;
-        try {
-          handleFirestoreError(error, OperationType.WRITE, 'portfolio/main');
-        } catch {
-          // Logged via handleFirestoreError
+
+        if (reviewsRes && reviewsRes.ok) {
+          const rJson = (await reviewsRes.json()) as { reviews?: ReviewItem[] };
+          if (Array.isArray(rJson.reviews)) {
+            setData((prev) => ({
+              ...prev,
+              reviews: rJson.reviews || prev.reviews,
+            }));
+          }
         }
+      } catch {
+        // Keep local cache / seed intact if offline
       }
     };
 
-    void bootstrapCloudDatabase();
-  }, [authReady, isAdminAuthenticated, cloudPortfolioStatus]);
+    void loadPublicData();
+  }, []);
 
-  // Cloud persistence helper for all owner edits
-  const persistPortfolioToCloud = useCallback(
-    async (nextData: PortfolioData) => {
-      if (!isAuthorizedOwner(auth.currentUser)) return;
-      try {
-        await setDoc(doc(db, 'portfolio', 'main'), buildPortfolioCloudPayload(nextData));
-      } catch (error) {
-        showNotification('Could not sync changes to cloud database. Please try again.', 'error');
-        try {
-          handleFirestoreError(error, OperationType.WRITE, 'portfolio/main');
-        } catch {
-          // Structured error logged by handleFirestoreError
+  // 3. Load private inbox messages & all reviews (including pending) when authenticated
+  const loadAdminPrivateData = useCallback(async () => {
+    if (!adminTokenRef.current) return;
+    try {
+      const [msgRes, revRes] = await Promise.all([
+        fetch('/api/contact/messages', { headers: authHeaders() }),
+        fetch('/api/admin/reviews', { headers: authHeaders() }),
+      ]);
+
+      if (msgRes.status === 401 || revRes.status === 401) {
+        adminTokenRef.current = null;
+        setIsAdminAuthenticated(false);
+        return;
+      }
+
+      if (msgRes.ok) {
+        const mJson = (await msgRes.json()) as { messages?: ContactMessage[] };
+        if (Array.isArray(mJson.messages)) {
+          setData((prev) => ({ ...prev, messages: mJson.messages || [] }));
         }
       }
+
+      if (revRes.ok) {
+        const rJson = (await revRes.json()) as { reviews?: ReviewItem[] };
+        if (Array.isArray(rJson.reviews)) {
+          setData((prev) => ({ ...prev, reviews: rJson.reviews || [] }));
+        }
+      }
+    } catch {
+      // Non-fatal network error
+    }
+  }, [authHeaders]);
+
+  useEffect(() => {
+    if (isAdminAuthenticated) {
+      void loadAdminPrivateData();
+    }
+  }, [isAdminAuthenticated, loadAdminPrivateData]);
+
+  // First-run password setup
+  const setupAdminPassword = async (
+    email: string,
+    password: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/admin/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.token) {
+        return { success: false, error: json.error || 'Unable to set up password right now.' };
+      }
+
+      adminTokenRef.current = json.token;
+      setAdminAuthStatus({ loading: false, configured: true, requiresSetup: false, managedByEnv: false });
+      setIsAdminAuthenticated(true);
+      setCurrentView('admin');
+      showNotification('Password created & signed in to your workspace');
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Unable to reach the server. Please try again.' };
+    }
+  };
+
+  // Normal Email + Password login
+  const loginAdmin = async (
+    email: string,
+    password: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.token) {
+        if (res.status === 409) {
+          setAdminAuthStatus({ loading: false, configured: false, requiresSetup: true, managedByEnv: false });
+        }
+        return { success: false, error: json.error || 'Invalid email or password.' };
+      }
+
+      adminTokenRef.current = json.token;
+      setIsAdminAuthenticated(true);
+      setCurrentView('admin');
+      showNotification('Signed in to your personal workspace');
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Unable to reach the server. Please try again.' };
+    }
+  };
+
+  // Change password while signed in
+  const changeAdminPassword = async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!adminTokenRef.current) {
+      return { success: false, error: 'Please sign in again to change your password.' };
+    }
+    try {
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(),
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.token) {
+        return { success: false, error: json.error || 'Unable to update password right now.' };
+      }
+
+      adminTokenRef.current = json.token;
+      showNotification('Admin password updated successfully');
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Unable to reach the server. Please try again.' };
+    }
+  };
+
+  // Server persistence helper for owner edits
+  const persistPortfolioToServer = useCallback(
+    async (nextData: PortfolioData) => {
+      if (!adminTokenRef.current) return;
+      try {
+        const res = await fetch('/api/portfolio', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders(),
+          },
+          body: JSON.stringify(buildPortfolioPayload(nextData)),
+        });
+        if (res.status === 401) {
+          adminTokenRef.current = null;
+          setIsAdminAuthenticated(false);
+          setCurrentView('login');
+          showNotification('Session expired. Please sign in again.', 'error');
+        }
+      } catch {
+        // Local cache still holds updates
+      }
     },
-    [showNotification]
+    [authHeaders, showNotification]
   );
 
   const commitPortfolioChange = useCallback(
@@ -787,9 +801,9 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const next = updater(dataRef.current);
       dataRef.current = next;
       setData(next);
-      void persistPortfolioToCloud(next);
+      void persistPortfolioToServer(next);
     },
-    [persistPortfolioToCloud]
+    [persistPortfolioToServer]
   );
 
   // Personal Info
@@ -798,7 +812,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       personal: { ...prev.personal, ...personal, phone: '' },
     }));
-    showNotification('Personal information saved to cloud');
+    showNotification('Personal information saved');
   };
 
   // Experience
@@ -819,7 +833,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       experience: prev.experience.map((exp) => (exp.id === id ? { ...exp, ...item } : exp)),
     }));
-    showNotification('Experience updated & synced');
+    showNotification('Experience updated');
   };
 
   const deleteExperience = (id: string) => {
@@ -848,7 +862,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       education: prev.education.map((edu) => (edu.id === id ? { ...edu, ...item } : edu)),
     }));
-    showNotification('Education updated & synced');
+    showNotification('Education updated');
   };
 
   const deleteEducation = (id: string) => {
@@ -1025,17 +1039,21 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const logoutAdmin = async () => {
     try {
-      await signOut(auth);
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: authHeaders(),
+      });
     } catch {
       // Ignore network sign-out error
     }
+    adminTokenRef.current = null;
     setIsAdminAuthenticated(false);
     setCurrentView('portfolio');
     setData((prev) => ({ ...prev, messages: [] }));
     showNotification('Signed out cleanly', 'info');
   };
 
-  // Contact messages (Firestore /messages/{messageId})
+  // Contact messages
   const submitContactMessage = async (msg: {
     name: string;
     email: string;
@@ -1054,29 +1072,27 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return false;
     }
 
-    const messageId = generateValidDocId('msg');
-    const path = `messages/${messageId}`;
-
     try {
-      await setDoc(doc(db, 'messages', messageId), {
-        name: cleanName,
-        email: cleanEmail,
-        subject: cleanSubject,
-        message: cleanMessage,
-        category: cleanCategory,
-        read: false,
-        starred: false,
-        createdAt: serverTimestamp(),
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          subject: cleanSubject,
+          message: cleanMessage,
+          category: cleanCategory,
+        }),
       });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        showNotification(errJson.error || 'Could not send message right now.', 'error');
+        return false;
+      }
       showNotification('Thank you! Your message has been sent successfully.');
       return true;
-    } catch (error) {
+    } catch {
       showNotification('Could not send message right now. Please try again.', 'error');
-      try {
-        handleFirestoreError(error, OperationType.CREATE, path);
-      } catch {
-        // Structured error logged
-      }
       return false;
     }
   };
@@ -1087,13 +1103,14 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       messages: (prev.messages || []).map((m) => (m.id === id ? { ...m, read } : m)),
     }));
-    void updateDoc(doc(db, 'messages', id), { read }).catch((error) => {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `messages/${id}`);
-      } catch {
-        // Logged via handleFirestoreError
-      }
-    });
+    void fetch(`/api/contact/messages/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+      },
+      body: JSON.stringify({ read }),
+    }).catch(() => {});
   };
 
   const toggleStarMessage = (id: string) => {
@@ -1104,13 +1121,14 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       messages: (prev.messages || []).map((m) => (m.id === id ? { ...m, starred: nextStarred } : m)),
     }));
-    void updateDoc(doc(db, 'messages', id), { starred: nextStarred }).catch((error) => {
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `messages/${id}`);
-      } catch {
-        // Logged via handleFirestoreError
-      }
-    });
+    void fetch(`/api/contact/messages/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+      },
+      body: JSON.stringify({ starred: nextStarred }),
+    }).catch(() => {});
   };
 
   const deleteMessage = (id: string) => {
@@ -1119,17 +1137,14 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       messages: (prev.messages || []).filter((m) => m.id !== id),
     }));
-    void deleteDoc(doc(db, 'messages', id)).catch((error) => {
-      try {
-        handleFirestoreError(error, OperationType.DELETE, `messages/${id}`);
-      } catch {
-        // Logged via handleFirestoreError
-      }
-    });
+    void fetch(`/api/contact/messages/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    }).catch(() => {});
     showNotification('Message deleted', 'info');
   };
 
-  // Visitor Reviews (Firestore /reviews/{reviewId})
+  // Visitor Reviews
   const submitReview = async (review: {
     name: string;
     role: string;
@@ -1143,7 +1158,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const cleanCompany = (review.company || '').trim().slice(0, 100);
     const cleanComment = (review.comment || '').trim().slice(0, 1500);
     const safeRating = Math.min(5, Math.max(1, Math.round(review.rating || 5)));
-    const safeAvatarUrl = sanitizeAvatarUrlForCloud(review.avatarUrl);
+    const safeAvatarUrl = sanitizeAvatarUrlForServer(review.avatarUrl);
 
     if (!cleanName) {
       return { success: false, error: 'Please enter your name.' };
@@ -1152,28 +1167,26 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return { success: false, error: 'Please write at least 10 characters in your review.' };
     }
 
-    const reviewId = generateValidDocId('rev');
-    const path = `reviews/${reviewId}`;
-
     try {
-      await setDoc(doc(db, 'reviews', reviewId), {
-        name: cleanName,
-        role: cleanRole,
-        company: cleanCompany,
-        avatarUrl: safeAvatarUrl,
-        rating: safeRating,
-        comment: cleanComment,
-        approved: false,
-        createdAt: serverTimestamp(),
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanName,
+          role: cleanRole,
+          company: cleanCompany,
+          avatarUrl: safeAvatarUrl,
+          rating: safeRating,
+          comment: cleanComment,
+        }),
       });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        return { success: false, error: errJson.error || 'Could not submit review right now.' };
+      }
       showNotification('Thank you! Your review has been submitted for approval.');
       return { success: true };
-    } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.CREATE, path);
-      } catch {
-        // Structured error logged
-      }
+    } catch {
       return { success: false, error: 'Could not submit review right now. Please try again.' };
     }
   };
@@ -1185,18 +1198,24 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       reviews: (prev.reviews || []).map((r) => (r.id === id ? { ...r, approved } : r)),
     }));
     try {
-      await updateDoc(doc(db, 'reviews', id), { approved });
+      const res = await fetch(`/api/admin/reviews/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(),
+        },
+        body: JSON.stringify({ approved }),
+      });
+      if (!res.ok) {
+        showNotification('Failed to update review approval status.', 'error');
+        return;
+      }
       showNotification(
         approved ? 'Review approved & published to your profile' : 'Review hidden from public profile',
         approved ? 'success' : 'info'
       );
-    } catch (error) {
+    } catch {
       showNotification('Failed to update review approval status.', 'error');
-      try {
-        handleFirestoreError(error, OperationType.UPDATE, `reviews/${id}`);
-      } catch {
-        // Logged via handleFirestoreError
-      }
     }
   };
 
@@ -1207,15 +1226,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       reviews: (prev.reviews || []).filter((r) => r.id !== id),
     }));
     try {
-      await deleteDoc(doc(db, 'reviews', id));
-      showNotification('Review deleted', 'info');
-    } catch (error) {
-      showNotification('Failed to delete review.', 'error');
-      try {
-        handleFirestoreError(error, OperationType.DELETE, `reviews/${id}`);
-      } catch {
-        // Logged via handleFirestoreError
+      const res = await fetch(`/api/admin/reviews/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        showNotification('Failed to delete review.', 'error');
+        return;
       }
+      showNotification('Review deleted', 'info');
+    } catch {
+      showNotification('Failed to delete review.', 'error');
     }
   };
 
@@ -1273,8 +1294,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setData(next);
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(THEME_PREF_KEY);
-      void persistPortfolioToCloud(next);
-      showNotification('Portfolio reset to default & synced to cloud', 'info');
+      void persistPortfolioToServer(next);
+      showNotification('Portfolio reset to default', 'info');
     }
   };
 
@@ -1313,8 +1334,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
       dataRef.current = next;
       setData(next);
-      void persistPortfolioToCloud(next);
-      showNotification('Portfolio restored & synced to cloud!');
+      void persistPortfolioToServer(next);
+      showNotification('Portfolio restored & saved!');
       return { success: true };
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Invalid JSON format.';
@@ -1340,8 +1361,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
     dataRef.current = next;
     setData(next);
-    void persistPortfolioToCloud(next);
-    showNotification('Portfolio restored & synced to cloud!');
+    void persistPortfolioToServer(next);
+    showNotification('Portfolio restored & saved!');
   };
 
   return (
@@ -1352,6 +1373,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setCurrentView,
         isAdminAuthenticated,
         authReady,
+        adminAuthStatus,
+        refreshAdminStatus,
+        setupAdminPassword,
+        loginAdmin,
+        changeAdminPassword,
         openAdminPortal,
         logoutAdmin,
         activeDashboardTab,

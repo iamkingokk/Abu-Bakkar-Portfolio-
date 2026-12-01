@@ -337,6 +337,83 @@ Alongside billing, server administration, and client support, I bring practical 
   ],
   activities: [
     {
+      id: 'act-speednet-rupsha-billing',
+      title: 'SpeedNet Rupsha — ISP Billing & Automation Portal',
+      subtitle: 'Mobile-First Bilingual ISP Billing, PDF Invoicing & Discord Automation',
+      category: 'Project',
+      categoryLabel: 'Full-Stack Web App / SaaS Billing System',
+      role: 'Full-Stack Developer & Automation Architect',
+      organization: 'SpeedNet. Khulna',
+      period: '2026',
+      description:
+        'A production-ready, mobile-first ISP customer billing, due tracking, PDF invoicing, and multi-channel reminder automation portal built for broadband operators in Bangladesh (bilingual English & Bengali UI).',
+      metrics: 'Real-Time KPIs · 29-Col CSV Sync · Branded PDF Invoices · Dual Discord Automation',
+      highlights: [
+        'Real-Time Financial Dashboard: Clickable KPI cards tracking Total Net Bill, 50% Revenue Share, Total Due, and 5-day expiry countdown buckets with instant customer lookup.',
+        'Smart 29-Column CSV/Excel Sync: Parses MikroTik/Radius exports, automatically skips unchanged duplicates, updates only changed fields (balance, status, expiry), and detects Due-to-Paid payments with automatic payment-age status ("পেমেন্ট করেছে ৩ দিন আগে").',
+        'Accounts Desk & Branded PDF Invoices: Instant payment collection, expiry auto-extension, downloadable A4/receipt PDF invoices, and one-click Bengali WhatsApp payment confirmations.',
+        'Dual-Channel Discord Webhook Automation: Scheduled daily 10:00 AM (BD Time) 1-day-before expiry reminders on Channel 01, plus an every-3-days full expired/off-line list on Channel 02, protected by an anti-duplicate delivery ledger so no customer is ever sent twice for the same cycle.',
+        'Role-Based Employee Access & Google Sheets Sync: Secure mobile + PIN login with per-section permissions (Admin, Accounts, Collector, Support) and two-way Google Apps Script database sync.',
+        'Responsive Glassmorphic UI: Full Light & Dark theme support with a desktop sidebar layout and a native-style mobile bottom navigation app view.',
+      ],
+      tags: [],
+      demoUrl: 'https://ais-pre-ng35e74m3rckf5djc7hjvy-649777324228.asia-east1.run.app',
+      githubUrl: '',
+      showCaseStudyAction: true,
+      image: '/assets/aistudio/02-dashboard-dark_18721aed.png',
+      gallery: [
+        {
+          title: 'Dark Desktop Financial Dashboard',
+          caption:
+            'Real-time dark glassmorphic ISP dashboard with quick customer lookup, clickable Total Net Bill, 50% Revenue Share, Total Due KPIs, 5-day expiry countdown buckets, and direct Call/WhatsApp/Receive Money actions.',
+          url: '/assets/aistudio/02-dashboard-dark_18721aed.png',
+        },
+        {
+          title: 'Light Theme Desktop Dashboard',
+          caption:
+            'Full light-mode glassmorphic workspace preserving crisp readability across KPI cards, expiry alert pills, and upcoming subscriber expiry rows.',
+          url: '/assets/aistudio/01-dashboard-light_d1e2834a.png',
+        },
+        {
+          title: 'Due Alert & 5-Day Expiry Center',
+          caption:
+            'Centralized expiry monitoring separating Expired, Today, and 1–5 Days upcoming expiries with Due Summary List generation, Discord Webhook trigger, and Bulk WhatsApp reminders.',
+          url: '/assets/aistudio/03-due-alert_5c35d9d7.png',
+        },
+        {
+          title: 'Paid Customers & Branded PDF Invoices',
+          caption:
+            'Bilingual Accounts Desk tracking total paid subscribers, collected revenue, automatic payment-age labels ("পেমেন্ট করেছে ৩ দিন আগে"), downloadable PDF invoices, and one-click WhatsApp confirmations.',
+          url: '/assets/aistudio/04-paid-customers-invoice_a4dd667f.png',
+        },
+        {
+          title: 'Smart 29-Column CSV / Excel Sync',
+          caption:
+            'MikroTik/Radius export parser with live sync preview—auto-skipping unchanged duplicates, delta-updating changed fields, detecting Due-to-Paid payments, and connecting to Google Apps Script.',
+          url: '/assets/aistudio/05-data-upload-smart-sync_53b41bb8.png',
+        },
+        {
+          title: 'Dual-Channel Discord Webhook Automation',
+          caption:
+            'Scheduled daily 10:00 AM (BD Time) 1-day-before expiry reminders on Channel 01 and every-3-days full expired list on Channel 02 with live Discord embed preview and anti-duplicate delivery ledger.',
+          url: '/assets/aistudio/06-discord-automation_039a9a45.png',
+        },
+        {
+          title: 'Mobile App View — Dark Dashboard',
+          caption:
+            'Native-style mobile bottom navigation app layout for field collectors featuring instant customer lookup, KPI cards, and horizontal expiry countdown buckets.',
+          url: '/assets/aistudio/07-mobile-dashboard-dark_944d5589.png',
+        },
+        {
+          title: 'Mobile App View — Paid & PDF Invoices',
+          caption:
+            'Mobile-optimized Paid Customers & Invoice History view with instant PDF Preview, invoice codes, payment-age status, and one-tap WhatsApp confirmation.',
+          url: '/assets/aistudio/08-mobile-paid-dark_fbf3c681.png',
+        },
+      ],
+      featured: true,
+    },
+    {
       id: 'act-speednet-khulna-cms',
       title: 'SpeedNet Khulna — Optical Fiber ISP Platform & Full-Stack CMS',
       subtitle: 'Optical Fiber ISP Platform, 3D Book Library & Master Admin CMS',
@@ -532,70 +609,6 @@ Alongside billing, server administration, and client support, I bring practical 
         },
       ],
       featured: true,
-    },
-    {
-      id: 'act-1',
-      title: 'SpeedNet Network Architecture, Fiber & Billing Ops',
-      category: 'Project',
-      role: 'Admin & IT Officer',
-      organization: 'SpeedNet. Khulna',
-      period: '2025 – Present',
-      description:
-        'Organized structured office & ISP networking, optical fiber jointing, Webmin/FileZilla server administration, customer billing workflows, and monthly Excel analytics.',
-      metrics: 'Uninterrupted Network & Billing Operations',
-      tags: ['Networking', 'Fiber Jointing', 'Webmin', 'CRM & Billing'],
-      demoUrl: 'https://speednetkhulna.com',
-      image:
-        'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80',
-      featured: true,
-    },
-    {
-      id: 'act-2',
-      title: 'Enterprise POS Quality Assurance & Bug Diagnostics',
-      category: 'Project',
-      role: 'IT Tech Support',
-      organization: 'SS High Tech SDN BHD',
-      period: '2023',
-      description:
-        'Executed structured software bug testing and Point of Sale (POS) transaction verification to enhance system reliability and checkout stability.',
-      metrics: 'Higher Transaction Accuracy & System Stability',
-      tags: ['POS Testing', 'QA', 'IT Support', 'Diagnostics'],
-      demoUrl: 'https://sshightech.example.com',
-      image:
-        'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=80',
-      featured: true,
-    },
-    {
-      id: 'act-3',
-      title: 'Community Media, Publications & Event Leadership',
-      category: 'Leadership',
-      role: 'Joint Secretary',
-      organization: "Bangladeshi Students' Organization Malaysia",
-      period: '2023 – 2024',
-      description:
-        'Led visual design in Illustrator & Photoshop, video editing in Filmora & CapCut, news writing, and cross-campus event coordination.',
-      metrics: 'Promoted to Joint Secretary',
-      tags: ['Leadership', 'Illustrator', 'Filmora', 'Events'],
-      demoUrl: 'https://bsom.example.com',
-      image:
-        'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1000&q=80',
-      featured: true,
-    },
-    {
-      id: 'act-4',
-      title: 'E-Commerce Promotional Design & Live Support Hub',
-      category: 'Project',
-      role: 'Tech Support & Graphics Designer',
-      organization: 'OK Delas Global Shopping',
-      period: '2023 – 2024',
-      description:
-        'Combined real-time customer technical assistance and order processing with high-converting promotional graphic design and video creatives.',
-      metrics: 'Faster Order Resolution & Campaign Delivery',
-      tags: ['E-Commerce', 'Photoshop', 'CapCut', 'Live Support'],
-      demoUrl: 'https://okdelas.example.com',
-      image:
-        'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80',
-      featured: false,
     },
   ],
   hobbies: [

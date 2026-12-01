@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Send,
+  ExternalLink,
   CheckCircle2,
   Images,
 } from 'lucide-react';
@@ -72,6 +73,13 @@ export const ProjectGalleryModal: React.FC<ProjectGalleryModalProps> = ({
   if (!project) return null;
 
   const currentSlide = slides[activeIndex] || slides[0];
+  const hasRealLiveDemo = Boolean(
+    project.demoUrl &&
+      /^https?:\/\//i.test(project.demoUrl.trim()) &&
+      !/\.example\.com/i.test(project.demoUrl) &&
+      project.gallery &&
+      project.gallery.length > 1
+  );
 
   return (
     <div
@@ -136,8 +144,8 @@ export const ProjectGalleryModal: React.FC<ProjectGalleryModalProps> = ({
                   src={currentSlide.url}
                   alt={`${project.title} — ${currentSlide.title}`}
                   className={`w-full h-full ${
-                    /mobile-responsive/i.test(currentSlide.url)
-                      ? 'object-contain bg-[#dce6f7] dark:bg-[#10131b] py-2'
+                    /(mobile-responsive|-mobile-)/i.test(currentSlide.url)
+                      ? 'object-contain bg-[#0e1117] py-2'
                       : 'object-cover'
                   }`}
                 />
@@ -194,7 +202,9 @@ export const ProjectGalleryModal: React.FC<ProjectGalleryModalProps> = ({
                         ? 'grid-cols-5'
                         : slides.length === 6
                           ? 'grid-cols-3 sm:grid-cols-6'
-                          : 'grid-cols-4 sm:grid-cols-7'
+                          : slides.length === 7
+                            ? 'grid-cols-4 sm:grid-cols-7'
+                            : 'grid-cols-4 sm:grid-cols-8'
                   }`}
                 >
                   {slides.map((slide, idx) => {
@@ -306,17 +316,29 @@ export const ProjectGalleryModal: React.FC<ProjectGalleryModalProps> = ({
           </div>
 
           <div className="w-full sm:w-auto flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onRequestDemo(project);
-              }}
-              className="flex-1 sm:flex-none min-h-[42px] px-5 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs sm:text-sm font-medium shadow-[0_6px_18px_rgba(0,113,227,0.3)] inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
-            >
-              <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>Request Live Demo</span>
-            </button>
+            {hasRealLiveDemo ? (
+              <a
+                href={project.demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 sm:flex-none min-h-[42px] px-5 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs sm:text-sm font-medium shadow-[0_6px_18px_rgba(0,113,227,0.3)] inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              >
+                <span>Live Demo</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onRequestDemo(project);
+                }}
+                className="flex-1 sm:flex-none min-h-[42px] px-5 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs sm:text-sm font-medium shadow-[0_6px_18px_rgba(0,113,227,0.3)] inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span>Request Live Demo</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

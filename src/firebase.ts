@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -8,17 +8,20 @@ const app = initializeApp(firebaseConfig);
 // CRITICAL: Pass the provisioned firestoreDatabaseId so Firestore connects to the exact database instance
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const AUTHORIZED_ADMIN_EMAILS = new Set([
   'info.iamabubakkar@gmail.com',
   'iamabubakkarr@gmail.com',
 ]);
 
+export function isAuthorizedEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return AUTHORIZED_ADMIN_EMAILS.has(email.trim().toLowerCase());
+}
+
 export function isAuthorizedOwner(user: { email?: string | null; emailVerified?: boolean } | null): boolean {
   if (!user || !user.email || !user.emailVerified) return false;
-  return AUTHORIZED_ADMIN_EMAILS.has(user.email.toLowerCase());
+  return isAuthorizedEmail(user.email);
 }
 
 export enum OperationType {

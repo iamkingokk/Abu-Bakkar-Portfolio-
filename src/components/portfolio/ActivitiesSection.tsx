@@ -3,6 +3,7 @@ import { usePortfolio } from '../../context/PortfolioContext';
 import { ActivityItem } from '../../types';
 import {
   Send,
+  ExternalLink,
   Images,
   CheckCircle2,
   Expand,
@@ -33,6 +34,9 @@ const FlagshipGalleryCard: React.FC<ProjectCardProps> = ({
   const [previewIdx, setPreviewIdx] = useState(0);
   const activeUrl = gallery[previewIdx]?.url || act.image || '';
   const activeTitle = gallery[previewIdx]?.title || act.title;
+  const hasRealLiveDemo = Boolean(
+    act.demoUrl && /^https?:\/\//i.test(act.demoUrl.trim()) && !/\.example\.com/i.test(act.demoUrl)
+  );
 
   const thumbGridClass =
     gallery.length <= 3
@@ -41,7 +45,9 @@ const FlagshipGalleryCard: React.FC<ProjectCardProps> = ({
         ? 'grid-cols-5'
         : gallery.length === 6
           ? 'grid-cols-6'
-          : 'grid-cols-4 sm:grid-cols-7';
+          : gallery.length === 7
+            ? 'grid-cols-4 sm:grid-cols-7'
+            : 'grid-cols-4 sm:grid-cols-8';
 
   const handlePrevSlide = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -75,7 +81,7 @@ const FlagshipGalleryCard: React.FC<ProjectCardProps> = ({
               src={activeUrl}
               alt={`${act.title} — ${activeTitle}`}
               className={`w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.025] ${
-                /mobile-responsive/i.test(activeUrl) ? 'object-contain py-2' : 'object-cover'
+                /(mobile-responsive|-mobile-)/i.test(activeUrl) ? 'object-contain py-2' : 'object-cover'
               }`}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/18 to-transparent pointer-events-none" />
@@ -240,14 +246,26 @@ const FlagshipGalleryCard: React.FC<ProjectCardProps> = ({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onRequestDemo(act)}
-              className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-medium shadow-[0_4px_14px_rgba(0,113,227,0.28)] transition-all active:scale-[0.98] whitespace-nowrap"
-            >
-              <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>Request Live Demo</span>
-            </button>
+            {hasRealLiveDemo ? (
+              <a
+                href={act.demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-medium shadow-[0_4px_14px_rgba(0,113,227,0.28)] transition-all active:scale-[0.98] whitespace-nowrap"
+              >
+                <span>Live Demo</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onRequestDemo(act)}
+                className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-medium shadow-[0_4px_14px_rgba(0,113,227,0.28)] transition-all active:scale-[0.98] whitespace-nowrap"
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span>Request Live Demo</span>
+              </button>
+            )}
 
             {act.showCaseStudyAction ? (
               <button
@@ -394,12 +412,21 @@ export const ActivitiesSection: React.FC = () => {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  const categories = ['All', 'Project', 'Hackathon', 'Leadership', 'Open Source', 'Extracurricular'];
+  const distinctCategories = Array.from(
+    new Set((activities || []).map((a) => a.category).filter(Boolean))
+  );
+  const showCategoryFilters = distinctCategories.length > 1;
+  const categories = ['All', ...distinctCategories];
+
+  const effectiveFilter =
+    selectedFilter === 'All' || distinctCategories.includes(selectedFilter as ActivityItem['category'])
+      ? selectedFilter
+      : 'All';
 
   const filteredActivities =
-    selectedFilter === 'All'
+    effectiveFilter === 'All'
       ? activities || []
-      : (activities || []).filter((a) => a.category === selectedFilter);
+      : (activities || []).filter((a) => a.category === effectiveFilter);
 
   const flagshipItems = filteredActivities.filter((a) => a.gallery && a.gallery.length > 1);
   const standardItems = filteredActivities.filter((a) => !a.gallery || a.gallery.length <= 1);
@@ -407,7 +434,7 @@ export const ActivitiesSection: React.FC = () => {
   const flagshipDesktopGridClass =
     flagshipItems.length === 1
       ? 'grid-cols-1 max-w-2xl'
-      : flagshipItems.length === 2
+      : flagshipItems.length === 2 || flagshipItems.length === 4
         ? 'grid-cols-2'
         : 'grid-cols-3';
 
@@ -519,25 +546,27 @@ export const ActivitiesSection: React.FC = () => {
             </p>
           </div>
 
-          {/* Swipeable on narrow screens, full unclipped row on desktop */}
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar shrink-0">
-            <div className="inline-flex items-center gap-1 p-1 rounded-2xl glass-card whitespace-nowrap">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedFilter(cat)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
-                    selectedFilter === cat
-                      ? 'bg-[#0071e3] text-white shadow-[0_2px_10px_rgba(0,113,227,0.3)]'
-                      : 'text-[#52525b] dark:text-[#a1a1a6] hover:text-[#1d1d1f] dark:hover:text-white'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+          {/* Show category filter only when multiple categories exist */}
+          {showCategoryFilters && (
+            <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar shrink-0">
+              <div className="inline-flex items-center gap-1 p-1 rounded-2xl glass-card whitespace-nowrap">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedFilter(cat)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
+                      effectiveFilter === cat
+                        ? 'bg-[#0071e3] text-white shadow-[0_2px_10px_rgba(0,113,227,0.3)]'
+                        : 'text-[#52525b] dark:text-[#a1a1a6] hover:text-[#1d1d1f] dark:hover:text-white'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </Reveal>
 
         {filteredActivities.length > 0 ? (
@@ -679,29 +708,16 @@ export const ActivitiesSection: React.FC = () => {
               )}
 
               {standardItems.length > 0 && (
-                <div className="space-y-4">
-                  {flagshipItems.length > 0 && (
-                    <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
-                      <h3 className="text-[13px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] tracking-[-0.01em]">
-                        Operations, QA &amp; Leadership Work
-                      </h3>
-                      <span className="text-[11px] font-mono text-[#6e6e73] dark:text-[#98989d] tabular-nums">
-                        {standardItems.length} {standardItems.length === 1 ? 'Initiative' : 'Initiatives'}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className={`grid ${standardDesktopGridClass} gap-6 items-stretch`}>
-                    {standardItems.map((act) => (
-                      <StandardProjectCard
-                        key={act.id}
-                        act={act}
-                        equalHeight={true}
-                        onOpenGallery={handleOpenGallery}
-                        onRequestDemo={handleRequestDemo}
-                      />
-                    ))}
-                  </div>
+                <div className={`grid ${standardDesktopGridClass} gap-6 items-stretch`}>
+                  {standardItems.map((act) => (
+                    <StandardProjectCard
+                      key={act.id}
+                      act={act}
+                      equalHeight={true}
+                      onOpenGallery={handleOpenGallery}
+                      onRequestDemo={handleRequestDemo}
+                    />
+                  ))}
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import {
   LayoutGrid,
@@ -16,6 +16,7 @@ import {
   Sun,
   Moon,
   LogOut,
+  KeyRound,
 } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
 import { OverviewTab } from './tabs/OverviewTab';
@@ -28,8 +29,10 @@ import { HobbiesTab } from './tabs/HobbiesTab';
 import { MessagesTab } from './tabs/MessagesTab';
 import { ReviewsTab } from './tabs/ReviewsTab';
 import { BackupTab } from './tabs/BackupTab';
+import { ChangePasswordModal } from './ChangePasswordModal';
 
 export const DashboardLayout: React.FC = () => {
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const {
     data,
     activeDashboardTab,
@@ -198,6 +201,18 @@ export const DashboardLayout: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setPasswordModalOpen(true)}
+              id="admin-change-password-btn"
+              className="flex items-center gap-1.5 h-9 px-3 rounded-full glass-inset hover:bg-[#0071e3]/12 text-[#1d1d1f] dark:text-[#f5f5f7] hover:text-[#0071e3] dark:hover:text-[#2997ff] text-xs font-medium transition-all whitespace-nowrap active:scale-[0.98]"
+              title="Change Password"
+              aria-label="Change Password"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Password</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => void logoutAdmin()}
               id="admin-sign-out-btn"
               className="flex items-center gap-1.5 h-9 px-3 rounded-full glass-inset hover:bg-red-500/15 text-[#1d1d1f] dark:text-[#f5f5f7] hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/30 text-xs font-medium transition-all whitespace-nowrap active:scale-[0.98]"
@@ -305,6 +320,10 @@ export const DashboardLayout: React.FC = () => {
           </main>
         </div>
       </div>
+      <ChangePasswordModal
+        open={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
     </div>
   );
 };
