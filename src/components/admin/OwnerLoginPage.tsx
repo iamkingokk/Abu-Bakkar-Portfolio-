@@ -132,6 +132,13 @@ export const OwnerLoginPage: React.FC = () => {
             </div>
           </div>
 
+          {adminAuthStatus.onVercel && !adminAuthStatus.managedByEnv && (
+            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-200 text-xs leading-relaxed">
+              <strong className="font-semibold">Vercel Setup Required:</strong> Add{' '}
+              <code className="font-mono">PORTFOLIO_ADMIN_PASSWORD</code> in Vercel → Project Settings → Environment Variables and redeploy so your login persists across serverless requests.
+            </div>
+          )}
+
           {error && (
             <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-300 text-xs font-medium flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />

@@ -1,5 +1,5 @@
-import { createApiApp } from '../server/apiApp';
+import { createApiApp } from '../server/apiApp.js';
 
-const app = createApiApp();
+const app = createApiApp({ mountAtRootToo: true });
 
 export default app;

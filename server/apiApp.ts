@@ -1,4 +1,4 @@
-import express, { Request, Response, NextFunction, Express } from 'express';
+import express, { Request, Response, NextFunction, Express, Router } from 'express';
 import crypto from 'crypto';
 
 export interface StoredMessage {
@@ -43,8 +43,12 @@ const RATE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_REVIEW_SUBMISSIONS = 6;
 const REVIEW_RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
-// Ephemeral fallback signing key for local/preview runs when SESSION_SECRET & ADMIN_PASSCODE are unset
+// Ephemeral fallback signing key for local/preview runs when SESSION_SECRET & password env are unset
 const EPHEMERAL_FALLBACK_KEY = crypto.randomBytes(32).toString('hex');
+
+function isVercelRuntime(): boolean {
+  return Boolean(process.env.VERCEL);
+}
 
 function sanitizeReviewAvatar(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -97,7 +101,13 @@ function stripOuterQuotes(raw: string): string {
 }
 
 function getEnvPasscode(): string {
-  return stripOuterQuotes(process.env.PORTFOLIO_ADMIN_PASSWORD || '');
+  const primary = stripOuterQuotes(process.env.PORTFOLIO_ADMIN_PASSWORD || '');
+  if (primary) return primary;
+  // On Vercel, also support ADMIN_PASSCODE in case the user configured that variable name
+  if (isVercelRuntime()) {
+    return stripOuterQuotes(process.env.ADMIN_PASSCODE || '');
+  }
+  return '';
 }
 
 function getSigningKey(): string {
@@ -114,10 +124,12 @@ function isAllowedAdminEmail(rawEmail: unknown): boolean {
   if (typeof rawEmail !== 'string') return false;
   const normalized = rawEmail.trim().toLowerCase();
   if (!normalized) return false;
-  const envEmail = stripOuterQuotes(process.env.PORTFOLIO_ADMIN_EMAIL || '').toLowerCase();
-  if (envEmail) {
-    return normalized === envEmail || DEFAULT_ADMIN_EMAILS.has(normalized);
-  }
+  const primaryEnvEmail = stripOuterQuotes(process.env.PORTFOLIO_ADMIN_EMAIL || '').toLowerCase();
+  const legacyEnvEmail = isVercelRuntime()
+    ? stripOuterQuotes(process.env.ADMIN_EMAIL || '').toLowerCase()
+    : '';
+  if (primaryEnvEmail && normalized === primaryEnvEmail) return true;
+  if (legacyEnvEmail && normalized === legacyEnvEmail) return true;
   return DEFAULT_ADMIN_EMAILS.has(normalized);
 }
 
@@ -210,11 +222,8 @@ const revokedJtis = new Set<string>();
 const loginAttempts = new Map<string, RateLimitRecord>();
 const reviewSubmissions = new Map<string, RateLimitRecord>();
 
-export function createApiApp(): Express {
-  const app = express();
-
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4mb' }));
+export function createApiRouter(): Router {
+  const router = express.Router();
 
   const extractBearerToken = (req: Request): string | null => {
     const auth = req.headers.authorization;
@@ -260,7 +269,7 @@ export function createApiApp(): Express {
   };
 
   // Health check endpoint
-  app.get('/api/health', (_req, res) => {
+  router.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
       timestamp: new Date().toISOString(),
@@ -268,7 +277,7 @@ export function createApiApp(): Express {
   });
 
   // Admin auth status endpoint (does not expose secrets)
-  app.get('/api/admin/status', (req, res) => {
+  router.get('/admin/status', (req, res) => {
     const hasEnvPasscode = getEnvPasscode().length > 0;
     const configured = hasEnvPasscode || claimedAdminCredential !== null;
     const verification = verifySignedToken(extractBearerToken(req), revokedJtis);
@@ -276,12 +285,13 @@ export function createApiApp(): Express {
       configured,
       requiresSetup: !configured,
       managedByEnv: hasEnvPasscode,
+      onVercel: isVercelRuntime(),
       authenticated: verification.valid,
     });
   });
 
-  // One-time first-run password setup (locked permanently once claimed or when ADMIN_PASSCODE env var is set)
-  app.post('/api/admin/setup', (req, res) => {
+  // One-time first-run password setup (locked permanently once claimed or when env password is set)
+  router.post('/admin/setup', (req, res) => {
     if (getEnvPasscode().length > 0 || claimedAdminCredential !== null) {
       return res.status(403).json({ error: 'Admin password is already configured. Please sign in.' });
     }
@@ -307,7 +317,7 @@ export function createApiApp(): Express {
   });
 
   // Normal Email + Password Admin login endpoint
-  app.post('/api/admin/login', (req, res) => {
+  router.post('/admin/login', (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp)) {
       return res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes.' });
@@ -325,7 +335,11 @@ export function createApiApp(): Express {
     const envPasscode = getEnvPasscode();
 
     if (!envPasscode && !claimedAdminCredential) {
-      return res.status(409).json({ error: 'Initial password setup is required first.' });
+      return res.status(409).json({
+        error: isVercelRuntime()
+          ? 'Please add PORTFOLIO_ADMIN_PASSWORD in Vercel Project Settings → Environment Variables and redeploy.'
+          : 'Initial password setup is required first.',
+      });
     }
 
     const emailAllowed = envPasscode
@@ -347,7 +361,7 @@ export function createApiApp(): Express {
     if (!emailAllowed || !passwordValid) {
       return res.status(401).json({
         error: envPasscode
-          ? 'Invalid email or password. Enter the exact password saved in PORTFOLIO_ADMIN_PASSWORD (Environment Variables).'
+          ? 'Invalid email or password. Enter the exact password saved in PORTFOLIO_ADMIN_PASSWORD (Vercel Environment Variables).'
           : 'Invalid email or password.',
       });
     }
@@ -358,10 +372,11 @@ export function createApiApp(): Express {
   });
 
   // Protected: Change password while signed in (when using claimed server credential)
-  app.post('/api/admin/change-password', requireAdmin, (req, res) => {
+  router.post('/admin/change-password', requireAdmin, (req, res) => {
     if (getEnvPasscode().length > 0) {
       return res.status(400).json({
-        error: 'Password is managed by PORTFOLIO_ADMIN_PASSWORD in Environment Variables. Update it there to change your password.',
+        error:
+          'Password is managed by PORTFOLIO_ADMIN_PASSWORD in Environment Variables. Update it there to change your password.',
       });
     }
     if (!claimedAdminCredential) {
@@ -401,7 +416,7 @@ export function createApiApp(): Express {
   });
 
   // Admin logout endpoint
-  app.post('/api/admin/logout', (req, res) => {
+  router.post('/admin/logout', (req, res) => {
     const verification = verifySignedToken(extractBearerToken(req), revokedJtis);
     if (verification.jti) {
       revokedJtis.add(verification.jti);
@@ -410,12 +425,12 @@ export function createApiApp(): Express {
   });
 
   // Public portfolio data fetch
-  app.get('/api/portfolio', (_req, res) => {
+  router.get('/portfolio', (_req, res) => {
     res.json({ portfolio: savedPortfolioPayload });
   });
 
   // Protected: Save portfolio updates (Owner only)
-  app.put('/api/portfolio', requireAdmin, (req, res) => {
+  router.put('/portfolio', requireAdmin, (req, res) => {
     const body = req.body;
     if (!body || typeof body !== 'object' || !body.personal || !Array.isArray(body.experience)) {
       return res.status(400).json({ error: 'Invalid portfolio payload.' });
@@ -436,7 +451,7 @@ export function createApiApp(): Express {
   });
 
   // Public contact form submission endpoint
-  app.post('/api/contact', (req, res) => {
+  router.post('/contact', (req, res) => {
     try {
       const { name, email, subject, message, category } = req.body || {};
       if (
@@ -459,9 +474,13 @@ export function createApiApp(): Express {
         id: 'msg-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
         name: name.trim().slice(0, 120),
         email: trimmedEmail,
-        subject: typeof subject === 'string' && subject.trim() ? subject.trim().slice(0, 160) : 'Portfolio Inquiry',
+        subject:
+          typeof subject === 'string' && subject.trim()
+            ? subject.trim().slice(0, 160)
+            : 'Portfolio Inquiry',
         message: message.trim().slice(0, 4000),
-        category: typeof category === 'string' && category.trim() ? category.trim().slice(0, 60) : 'General',
+        category:
+          typeof category === 'string' && category.trim() ? category.trim().slice(0, 60) : 'General',
         createdAt: new Date().toISOString(),
         read: false,
         starred: false,
@@ -479,12 +498,12 @@ export function createApiApp(): Express {
   });
 
   // Protected: Fetch contact messages (Owner only)
-  app.get('/api/contact/messages', requireAdmin, (_req, res) => {
+  router.get('/contact/messages', requireAdmin, (_req, res) => {
     res.json({ messages: contactMessages });
   });
 
   // Protected: Update message read/starred state (Owner only)
-  app.patch('/api/contact/messages/:id', requireAdmin, (req, res) => {
+  router.patch('/contact/messages/:id', requireAdmin, (req, res) => {
     const target = contactMessages.find((m) => m.id === req.params.id);
     if (!target) {
       return res.status(404).json({ error: 'Message not found.' });
@@ -499,7 +518,7 @@ export function createApiApp(): Express {
   });
 
   // Protected: Delete message (Owner only)
-  app.delete('/api/contact/messages/:id', requireAdmin, (req, res) => {
+  router.delete('/contact/messages/:id', requireAdmin, (req, res) => {
     const idx = contactMessages.findIndex((m) => m.id === req.params.id);
     if (idx === -1) {
       return res.status(404).json({ error: 'Message not found.' });
@@ -509,17 +528,19 @@ export function createApiApp(): Express {
   });
 
   // Public: Fetch ONLY approved reviews for profile display
-  app.get('/api/reviews', (_req, res) => {
+  router.get('/reviews', (_req, res) => {
     const approvedReviews = reviewsStore.filter((r) => r.approved === true);
     return res.json({ reviews: approvedReviews });
   });
 
   // Public: Submit a new visitor review (always stored as pending approval)
-  app.post('/api/reviews', (req, res) => {
+  router.post('/reviews', (req, res) => {
     try {
       const clientIp = req.ip || 'unknown';
       if (!checkReviewRateLimit(clientIp)) {
-        return res.status(429).json({ error: 'Too many review submissions. Please try again later.' });
+        return res
+          .status(429)
+          .json({ error: 'Too many review submissions. Please try again later.' });
       }
 
       const { name, role, company, avatarUrl, rating, comment } = req.body || {};
@@ -534,18 +555,22 @@ export function createApiApp(): Express {
 
       const trimmedComment = comment.trim();
       if (trimmedComment.length < 10) {
-        return res.status(400).json({ error: 'Please write at least 10 characters for your review.' });
+        return res
+          .status(400)
+          .json({ error: 'Please write at least 10 characters for your review.' });
       }
 
       const parsedRating = Number(rating);
-      const safeRating =
-        Number.isFinite(parsedRating) ? Math.min(5, Math.max(1, Math.round(parsedRating))) : 5;
+      const safeRating = Number.isFinite(parsedRating)
+        ? Math.min(5, Math.max(1, Math.round(parsedRating)))
+        : 5;
       const safeAvatarUrl = sanitizeReviewAvatar(avatarUrl);
 
       const newReview: StoredReview = {
         id: 'rev-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex'),
         name: name.trim().slice(0, 100),
-        role: typeof role === 'string' && role.trim() ? role.trim().slice(0, 100) : 'Client / Colleague',
+        role:
+          typeof role === 'string' && role.trim() ? role.trim().slice(0, 100) : 'Client / Colleague',
         company: typeof company === 'string' ? company.trim().slice(0, 100) : '',
         avatarUrl: safeAvatarUrl || undefined,
         rating: safeRating,
@@ -566,12 +591,12 @@ export function createApiApp(): Express {
   });
 
   // Protected: Fetch all reviews including pending ones (Owner only)
-  app.get('/api/admin/reviews', requireAdmin, (_req, res) => {
+  router.get('/admin/reviews', requireAdmin, (_req, res) => {
     return res.json({ reviews: reviewsStore });
   });
 
   // Protected: Approve or hide a review (Owner only)
-  app.patch('/api/admin/reviews/:id', requireAdmin, (req, res) => {
+  router.patch('/admin/reviews/:id', requireAdmin, (req, res) => {
     const target = reviewsStore.find((r) => r.id === req.params.id);
     if (!target) {
       return res.status(404).json({ error: 'Review not found.' });
@@ -584,7 +609,7 @@ export function createApiApp(): Express {
   });
 
   // Protected: Delete a review (Owner only)
-  app.delete('/api/admin/reviews/:id', requireAdmin, (req, res) => {
+  router.delete('/admin/reviews/:id', requireAdmin, (req, res) => {
     const idx = reviewsStore.findIndex((r) => r.id === req.params.id);
     if (idx === -1) {
       return res.status(404).json({ error: 'Review not found.' });
@@ -592,6 +617,22 @@ export function createApiApp(): Express {
     reviewsStore.splice(idx, 1);
     return res.json({ success: true });
   });
+
+  return router;
+}
+
+export function createApiApp(options?: { mountAtRootToo?: boolean }): Express {
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '4mb' }));
+
+  const router = createApiRouter();
+  app.use('/api', router);
+  if (options?.mountAtRootToo) {
+    // Fallback for serverless environments that strip the /api prefix before invoking the handler
+    app.use('/', router);
+  }
 
   return app;
 }

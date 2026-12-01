@@ -375,6 +375,7 @@ export interface AdminAuthStatus {
   configured: boolean;
   requiresSetup: boolean;
   managedByEnv: boolean;
+  onVercel: boolean;
 }
 
 interface PortfolioContextType {
@@ -480,6 +481,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     configured: false,
     requiresSetup: false,
     managedByEnv: false,
+    onVercel: false,
   });
 
   // Bearer token held strictly in React memory (never written to localStorage or sessionStorage)
@@ -533,11 +535,15 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const res = await fetch('/api/admin/status', {
         headers: authHeaders(),
       });
-      if (!res.ok) throw new Error('Status check failed');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Status check failed');
+      }
       const json = (await res.json()) as {
         configured?: boolean;
         requiresSetup?: boolean;
         managedByEnv?: boolean;
+        onVercel?: boolean;
         authenticated?: boolean;
       };
       setAdminAuthStatus({
@@ -545,6 +551,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         configured: Boolean(json.configured),
         requiresSetup: Boolean(json.requiresSetup),
         managedByEnv: Boolean(json.managedByEnv),
+        onVercel: Boolean(json.onVercel),
       });
       if (json.authenticated && adminTokenRef.current) {
         setIsAdminAuthenticated(true);
@@ -557,6 +564,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         configured: true,
         requiresSetup: false,
         managedByEnv: false,
+        onVercel: false,
       });
     } finally {
       setAuthReady(true);
@@ -683,6 +691,13 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        return {
+          success: false,
+          error: 'Backend API is not responding with JSON. Make sure your latest code is deployed to Vercel.',
+        };
+      }
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean;
         token?: string;
@@ -693,7 +708,13 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       adminTokenRef.current = json.token;
-      setAdminAuthStatus({ loading: false, configured: true, requiresSetup: false, managedByEnv: false });
+      setAdminAuthStatus((prev) => ({
+        ...prev,
+        loading: false,
+        configured: true,
+        requiresSetup: false,
+        managedByEnv: false,
+      }));
       setIsAdminAuthenticated(true);
       setCurrentView('admin');
       showNotification('Password created & signed in to your workspace');
@@ -714,6 +735,13 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        return {
+          success: false,
+          error: 'Backend API endpoint did not respond properly. Please redeploy with the updated vercel.json.',
+        };
+      }
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean;
         token?: string;
@@ -721,7 +749,13 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
       if (!res.ok || !json.token) {
         if (res.status === 409) {
-          setAdminAuthStatus({ loading: false, configured: false, requiresSetup: true, managedByEnv: false });
+          setAdminAuthStatus((prev) => ({
+            ...prev,
+            loading: false,
+            configured: false,
+            requiresSetup: true,
+            managedByEnv: false,
+          }));
         }
         return { success: false, error: json.error || 'Invalid email or password.' };
       }
