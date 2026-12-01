@@ -376,6 +376,7 @@ export interface AdminAuthStatus {
   requiresSetup: boolean;
   managedByEnv: boolean;
   onVercel: boolean;
+  databaseConnected: boolean;
 }
 
 interface PortfolioContextType {
@@ -482,6 +483,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     requiresSetup: false,
     managedByEnv: false,
     onVercel: false,
+    databaseConnected: false,
   });
 
   // Bearer token held strictly in React memory (never written to localStorage or sessionStorage)
@@ -544,6 +546,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         requiresSetup?: boolean;
         managedByEnv?: boolean;
         onVercel?: boolean;
+        databaseConnected?: boolean;
         authenticated?: boolean;
       };
       setAdminAuthStatus({
@@ -552,6 +555,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         requiresSetup: Boolean(json.requiresSetup),
         managedByEnv: Boolean(json.managedByEnv),
         onVercel: Boolean(json.onVercel),
+        databaseConnected: Boolean(json.databaseConnected),
       });
       if (json.authenticated && adminTokenRef.current) {
         setIsAdminAuthenticated(true);
@@ -565,6 +569,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         requiresSetup: false,
         managedByEnv: false,
         onVercel: false,
+        databaseConnected: false,
       });
     } finally {
       setAuthReady(true);

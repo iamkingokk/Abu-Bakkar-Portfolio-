@@ -132,10 +132,11 @@ export const OwnerLoginPage: React.FC = () => {
             </div>
           </div>
 
-          {adminAuthStatus.onVercel && !adminAuthStatus.managedByEnv && (
+          {adminAuthStatus.onVercel && !adminAuthStatus.databaseConnected && !adminAuthStatus.managedByEnv && (
             <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-200 text-xs leading-relaxed">
-              <strong className="font-semibold">Vercel Setup Required:</strong> Add{' '}
-              <code className="font-mono">PORTFOLIO_ADMIN_PASSWORD</code> in Vercel → Project Settings → Environment Variables and redeploy so your login persists across serverless requests.
+              <strong className="font-semibold">Connect Database on Vercel:</strong> In Vercel Dashboard, open{' '}
+              <strong className="font-semibold">Storage → Create Database → Upstash Redis (Free)</strong> and connect it to this project, then{' '}
+              <strong className="font-semibold">Redeploy</strong> so your password, reviews, and edits save permanently.
             </div>
           )}
 

@@ -39,6 +39,7 @@ export const DashboardLayout: React.FC = () => {
     setActiveDashboardTab,
     setCurrentView,
     logoutAdmin,
+    adminAuthStatus,
     isDarkMode,
     updateTheme,
   } = usePortfolio();
@@ -261,7 +262,15 @@ export const DashboardLayout: React.FC = () => {
       </div>
 
       {/* Main Studio Body */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 pb-12">
+      <div className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 pb-12 space-y-5">
+        {adminAuthStatus.onVercel && !adminAuthStatus.databaseConnected && (
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs sm:text-[13px] leading-relaxed">
+            <strong className="font-semibold">Database not connected on Vercel yet:</strong> Changes (like deleting or unpublishing reviews) will reset on serverless reload until you connect{' '}
+            <strong className="font-semibold">Upstash Redis (Free)</strong> under{' '}
+            <strong className="font-semibold">Vercel Dashboard → Storage → Create Database</strong> and{' '}
+            <strong className="font-semibold">Redeploy</strong>.
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
           {/* Desktop Frosted Sidebar */}
           <aside className="hidden lg:block lg:col-span-3 glass-card rounded-[1.75rem] p-3.5 space-y-1 sticky top-24">
